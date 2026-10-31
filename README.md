@@ -368,7 +368,7 @@ The project also contains commands for expiring discounts and for sending schedu
 ### Known limitations and ideas
 
 - **Allocation strategy is greedy by warehouse id.** It does not minimize the number of warehouses used or consider distance or shipping cost.
-- **Late payments need manual handling.** An automatic refund or an admin review queue would close this gap.
+- **Late payments need manual handling.** Late payments are currently logged and require manual review. Implementing an automated refund process or an admin review queue in the future would close this gap.
 - **Single database as the source of truth.** Consistency relies on row locks, so this design targets a single primary database.
 
 ---
@@ -378,7 +378,7 @@ The project also contains commands for expiring discounts and for sending schedu
 ### Requirements
 
 - PHP 8.2 or higher and Composer
-- MySQL or MariaDB
+- MySQL 5.7+ or MariaDB 10.3+
 
 ### Installation
 
@@ -386,9 +386,10 @@ The project also contains commands for expiring discounts and for sending schedu
 git clone https://github.com/aryamorsali/laravel-fashion-store.git
 cd laravel-fashion-store
 
+cp .env.example .env
+
 composer install
 
-cp .env.example .env
 php artisan key:generate
 ```
 

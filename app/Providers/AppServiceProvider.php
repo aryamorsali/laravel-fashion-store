@@ -79,52 +79,55 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());
         });
 
-        // برای هدر این مقادیر ارسال میشود
-        view()->composer('customer.layouts.header', function ($view) {
-            if (Auth::check()) {
-                $view->with('cartItems', CartItem::where('user_id', Auth::id())->with([
-                    'productVariant',
-                    'productVariant.product',
-                    'productVariant.activeAmazingSale',
-                ])->get());
-            }
-        });
-
-        view()->composer('admin.layouts.header', function ($view) {
-            $view->with(
-                'notifications',
-                Auth::user()->notifications()->whereNull('read_at')->take(8)->get()
-            );
-        });
-
-        if (Schema::hasTable('permissions')) {
-            $permissions = Permission::all()->pluck('name');
-
-            foreach ($permissions as $permission) {
-                Gate::define($permission, function (User $user) use ($permission) {
-                    return $user->hasPermissionTo($permission) || $user->is_owner;
-                });
-            }
-        }
         // dashboard notifications
         Gate::define('view-notifications', function (User $user) {
             return $user->hasPermissionTo('manage-orders') || $user->hasPermissionTo('manage-payments')
                 || $user->hasPermissionTo('manage-tickets') || $user->hasPermissionTo('view-inventory') || $user->is_owner;
         });
 
+        if (!app()->runningInConsole()) {
+            // برای هدر این مقادیر ارسال میشود
+            view()->composer('customer.layouts.header', function ($view) {
+                if (Auth::check()) {
+                    $view->with('cartItems', CartItem::where('user_id', Auth::id())->with([
+                        'productVariant',
+                        'productVariant.product',
+                        'productVariant.activeAmazingSale',
+                    ])->get());
+                }
+            });
 
-        // این متغیرها فقط و فقط به فایل layouts.app و فایل‌های داخل پوشه customer فرستاده می‌شوند
-        View::composer(['customer.layouts.app', 'customer.content', 'customer.content.contact'], function ($view) {
+            view()->composer('admin.layouts.header', function ($view) {
+                $view->with(
+                    'notifications',
+                    Auth::user()->notifications()->whereNull('read_at')->take(8)->get()
+                );
+            });
 
-            // array
-            $settings = Setting::where('status', 1)->pluck('value', 'key')->toArray();
+            if (Schema::hasTable('permissions')) {
+                $permissions = Permission::all()->pluck('name');
 
-            $categories = ProductCategory::where('parent_id', null)->where('status', 1)->get();
+                foreach ($permissions as $permission) {
+                    Gate::define($permission, function (User $user) use ($permission) {
+                        return $user->hasPermissionTo($permission) || $user->is_owner;
+                    });
+                }
+            }
 
-            $view->with([
-                'settings' => $settings,
-                'categories' => $categories,
-            ]);
-        });
+
+            // این متغیرها فقط و فقط به فایل layouts.app و فایل‌های داخل پوشه customer فرستاده می‌شوند
+            View::composer(['customer.layouts.app', 'customer.content', 'customer.content.contact'], function ($view) {
+
+                // array
+                $settings = Setting::where('status', 1)->pluck('value', 'key')->toArray();
+
+                $categories = ProductCategory::where('parent_id', null)->where('status', 1)->get();
+
+                $view->with([
+                    'settings' => $settings,
+                    'categories' => $categories,
+                ]);
+            });
+        }
     }
 }
