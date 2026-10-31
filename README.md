@@ -386,10 +386,16 @@ The project also contains commands for expiring discounts and for sending schedu
 git clone https://github.com/aryamorsali/laravel-fashion-store.git
 cd laravel-fashion-store
 
+# 1. Create the .env file (Linux/macOS)
 cp .env.example .env
 
+# For Windows (CMD/PowerShell) users, use this instead:
+# copy .env.example .env
+
+# 2. Install PHP dependencies
 composer install
 
+# 3. Generate the application key
 php artisan key:generate
 ```
 
