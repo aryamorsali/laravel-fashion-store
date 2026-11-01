@@ -35,7 +35,7 @@ class OrderFactory extends Factory
 
         if ($isPaid) {
             $paymentStatus = 'paid';
-            $orderStatus = fake()->randomElement(['confirmed', 'confirmed', 'not_checked', 'awaiting_confirmation']);
+            $orderStatus = fake()->randomElement(['confirmed', 'confirmed', 'not_checked', 'awaiting_confirmation', 'needs_review']);
             $deliveryStatus = fake()->randomElement(['sending', 'sending', 'shipped', 'delivered']);
         } else {
             $paymentStatus = fake()->randomElement(['unpaid', 'failed']);

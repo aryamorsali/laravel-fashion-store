@@ -19,7 +19,7 @@ class PaymentFactory extends Factory
      */
     public function definition(): array
     {
-        $status    = fake()->randomElement(['paid', 'paid', 'failed', 'returned', 'unpaid']);
+        $status    = fake()->randomElement(['paid', 'paid', 'failed', 'returned', 'unpaid', 'needs_review']);
         $amount = fake()->numberBetween(50, 1000);
         $authority = 'A' . Str::random(30);
         switch ($status) {

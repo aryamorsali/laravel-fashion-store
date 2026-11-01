@@ -127,7 +127,7 @@ class Authentication
 
     public function loginConfirmStore($token, $data)
     {
-        DB::transaction(function () use ($data, $token) {
+        return DB::transaction(function () use ($data, $token) {
 
             $otp = Otp::where('token', $token)->where('is_used', 0)->where('created_at', '>=', Carbon::now()->subMinutes(5))->lockForUpdate()->first();
             if (!$otp) {
@@ -160,9 +160,8 @@ class Authentication
                 $user->update(['email_verified_at' => Carbon::now()]);
             }
             $user->update(['activation' => 1]);
+            return $user;
         });
-
-        return $user;
     }
 
 

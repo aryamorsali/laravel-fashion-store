@@ -433,7 +433,9 @@ php artisan serve
 
 ### Background processes
 
-Inventory reservations are released by scheduled commands, and notifications use the queue. Both need a running process, otherwise the system will not clean up after itself.
+Inventory reservations are released by scheduled commands, and notifications use the queue. Additionally, if a payment fails during the callback (e.g., due to a database error), it is automatically sent to the queue to be processed again.
+
+Both the scheduler and the queue worker must be running. Otherwise, the system won't clean up expired carts, and failed payments will stay stuck and never be processed.
 
 ```bash
 # Runs the scheduler: releases expired carts and cancels abandoned orders

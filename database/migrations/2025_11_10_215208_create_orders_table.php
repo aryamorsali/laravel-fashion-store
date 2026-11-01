@@ -19,8 +19,8 @@ return new class extends Migration
             // نوع پرداخت (برای گسترش آینده)
             $table->enum('payment_type', ['online', 'offline', 'wallet'])->default('online')
                 ->comment('online|offline|wallet — پروژه فعلی: فقط online');
-            $table->enum('payment_status', ['unpaid', 'paid', 'failed', 'returned'])->default('unpaid')
-                ->comment('unpaid, paid, failed, returned');
+            $table->enum('payment_status', ['unpaid', 'paid', 'failed', 'returned', 'needs_review'])->default('unpaid')
+                ->comment('unpaid, paid, failed, returned, needs_review');
             $table->decimal('order_final_amount', 20, 3)->comment('مبلغ نهایی قابل پرداخت پس از همه تخفیف‌ها');
             $table->decimal('order_total_products_discount_amount', 20, 3)->default(0);
             $table->decimal('order_discount_amount', 20, 3)->default(0);
@@ -41,7 +41,8 @@ return new class extends Migration
                 'confirmed',          // تایید شده
                 'not_confirmed',      // تایید نشده
                 'canceled',        // باطل شده
-                'returned'            // مرجوع شده
+                'returned',            // مرجوع شده
+                'needs_review'        // نیاز به چک دستی
             ])->default('not_checked');
             $table->timestamps();
             $table->softDeletes();

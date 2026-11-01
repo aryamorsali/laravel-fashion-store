@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Customer\SalesProcess;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\Payment\PaymentCallbackRequest;
 use App\Http\Requests\Customer\Payment\PaymentRequest;
+use App\Jobs\ProcessPaymentJob;
 use App\Services\Infrastructure\Payment\PaymentService;
 use App\Models\Market\Order;
 use App\Models\Market\Payment;
 use App\Services\CartCalculator;
 use App\Services\PaymentCalculationService;
+use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
@@ -33,7 +35,17 @@ class PaymentController extends Controller
 
     public function paymentCallBack(PaymentCallbackRequest $request, Order $order, Payment $payment)
     {
-        return $this->paymentCalculationService->paymentCallBack($request, $order, $payment);
-    }
+        try {
+            return $this->paymentCalculationService->paymentCallBack($request, $order, $payment);
+        } catch (\Exception $e) {
+            Log::error('Problem with order with unclear status (callback payment): ' . $e->getMessage());
 
+            ProcessPaymentJob::dispatch($order, $payment);
+
+            return redirect()->route('customer.home')->with(
+                'alert-section-error',
+                'Your payment status has been received, but due to system congestion, the order is being processed. Your order status will be updated in a few minutes.'
+            );
+        }
+    }
 }

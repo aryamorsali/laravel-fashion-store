@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Exceptions\EmptyCartException;
 use App\Http\Resources\OrderResource;
+use App\Jobs\ProcessPaymentJob;
 use App\Services\Infrastructure\Payment\PaymentService;
 use App\Models\Market\CommonDiscount;
 use App\Models\Market\Order;
@@ -266,7 +267,7 @@ class PaymentCalculationService
         ];
     }
 
-    public function paymentCallBack($request, $order, $payment)
+    public function paymentCallBack($order, $payment, $request = null)
     {
 
         if ($payment->order_id !== $order->id) {
@@ -275,9 +276,11 @@ class PaymentCalculationService
 
         $result = $this->paymentService->zarinpalVerify($request, $payment);
 
-        // اگر پرداخت موفقیت آمیز بود
 
         return DB::transaction(function () use ($order, $payment, $result, $request) {
+
+            // برای تشخیص API اگر $request نال بود یعنی از صف اومده و وب است
+            $isApi = $request ? $request->expectsJson() : false;
 
             $cartItemIds = InventoryAllocation::whereIn('order_item_id', $order->orderItems()->pluck('id'))
                 ->pluck('cart_item_id')
@@ -307,7 +310,7 @@ class PaymentCalculationService
             // already_paid
             if ($order->order_status === 'confirmed' && $order->payment_status === 'paid' && $payment->status === 'paid') {
                 // قبلا سفارش پردازش شده است
-                if ($request->expectsJson()) {
+                if ($isApi) {
                     return response()->json([
                         'status' => 'success',
                         'message' => 'This order has already been successfully paid and registered.',
@@ -322,8 +325,6 @@ class PaymentCalculationService
                     $result['message']
                 );
             }
-
-
 
             // ----------------------------------
             // اگر پرداخت موفق بود
@@ -365,7 +366,7 @@ class PaymentCalculationService
                         'reference_id' => $result['reference_id'],
                     ]);
 
-                    if ($request->expectsJson()) {
+                    if ($isApi) {
                         return response()->json([
                             'status' => 'late_payment',
                             'message' => $message,
@@ -491,7 +492,7 @@ class PaymentCalculationService
                 }
 
 
-                if ($request->expectsJson()) {
+                if ($isApi) {
                     return response()->json([
                         'status' => 'success',
                         'message' => $result['message'],
@@ -509,6 +510,8 @@ class PaymentCalculationService
             }
 
 
+
+
             // ----------------------------------
             // اگر پرداخت ناموفق یا کنسل شده بود
             // ---------------------------------
@@ -517,9 +520,9 @@ class PaymentCalculationService
             if (in_array($result['status'], [
                 'invalid_authority',
                 'mismatched_authority',
-            ], true)) {
-                return $request->expectsJson()
-                    ? response()->json([
+            ], true))
+            {
+                  return $isApi ? response()->json([
                         'status' => $result['status'],
                         'message' => $result['message'],
                     ], 400)
@@ -550,7 +553,7 @@ class PaymentCalculationService
                 }
 
 
-                if ($request->expectsJson()) {
+                if ($isApi) {
                     return response()->json([
                         'status' => $result['status'],
                         'message' => $result['message'],
@@ -579,7 +582,7 @@ class PaymentCalculationService
                         ]);
                     }
                 }
-                if ($request->expectsJson()) {
+                if ($isApi) {
                     return response()->json([
                         'status' => $result['status'],
                         'message' => $result['message'],
@@ -587,6 +590,6 @@ class PaymentCalculationService
                 }
                 return redirect()->route('customer.home')->with('toast-error', $result['message']);
             }
-        });
+        }, attempts: 3);
     }
 }
