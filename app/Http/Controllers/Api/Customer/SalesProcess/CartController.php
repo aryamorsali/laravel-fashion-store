@@ -10,6 +10,7 @@ use App\Http\Resources\CommonDiscountResource;
 use App\Http\Resources\CouponResource;
 use App\Models\Market\CartItem;
 use App\Services\CartService;
+use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use OpenApi\Attributes as OA;
 
@@ -18,6 +19,9 @@ use OpenApi\Attributes as OA;
 
 class CartController extends Controller
 {
+
+    use ApiResponse;
+
     protected $CartService;
 
     public function __construct(CartService $CartService)
@@ -101,13 +105,9 @@ class CartController extends Controller
 
         $cartItem = $this->CartService->addToCart($data);
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Product successfully added to your cart!',
-            'data' => [
-                'cart_item_id' => $cartItem->id,
-                'quantity' => $cartItem->quantity
-            ]
+        return $this->success('Product successfully added to your cart!',  [
+            'cart_item_id' => $cartItem->id,
+            'quantity' => $cartItem->quantity
         ], 200);
     }
 
@@ -275,15 +275,11 @@ class CartController extends Controller
 
         $result = $this->CartService->shopingCart($data['coupon'] ?? null);
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'users shoping cart',
-            'data' => [
-                'cartItems' => CartItemResource::collection($result['cartItems']),
-                'commonDiscount' => $result['commonDiscount'] ? new CommonDiscountResource($result['commonDiscount']) : null,
-                'coupon' => $result['coupon'] ? new CouponResource($result['coupon']) : null,
-                'totals' => $result['totals']
-            ]
+        return $this->success('users shoping cart',  [
+            'cartItems' => CartItemResource::collection($result['cartItems']),
+            'commonDiscount' => $result['commonDiscount'] ? new CommonDiscountResource($result['commonDiscount']) : null,
+            'coupon' => $result['coupon'] ? new CouponResource($result['coupon']) : null,
+            'totals' => $result['totals']
         ], 200);
     }
 
@@ -380,10 +376,7 @@ class CartController extends Controller
     {
         $this->CartService->removeFromCart($cartItem);
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Cart item deleted successfuly'
-        ]);
+        return  $this->success('Cart item deleted successfuly', null, 200);
     }
 
 
@@ -551,12 +544,7 @@ class CartController extends Controller
 
         $result = $this->CartService->updateCart($data, $data['coupon'] ?? null);
 
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Cart item updated successfuly',
-            'data' => $result,
-        ]);
+        return $this->success('Cart item updated successfuly', $result, 200);
     }
 
 
@@ -643,14 +631,10 @@ class CartController extends Controller
 
         $result = $this->CartService->applyCoupon($data);
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Discount coupon applied successfully.',
-            'data' => [
-                'finalPrice' => $result['finalPrice'],
-                'couponDiscountAmount' => $result['couponDiscountAmount'],
-                'coupon' => $result['coupon'],
-            ]
-        ]);
+        return $this->success('Discount coupon applied successfully.', [
+            'finalPrice' => $result['finalPrice'],
+            'couponDiscountAmount' => $result['couponDiscountAmount'],
+            'coupon' => $result['coupon'],
+        ], 200);
     }
 }

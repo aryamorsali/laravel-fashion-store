@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Exceptions\CartException;
 use App\Exceptions\CartItemActiveGatewayException;
 use App\Exceptions\CouponException;
+use App\Exceptions\InsufficientStockException;
+use App\Exceptions\InvalidCouponException;
 use App\Models\Market\CartItem;
 use App\Models\Market\CommonDiscount;
 use App\Models\Market\Coupon;
@@ -12,11 +14,8 @@ use App\Models\Market\CouponUser;
 use App\Models\Market\InventoryAllocation;
 use App\Models\Market\ProductVariant;
 use App\Models\Market\WarehouseVariant;
-use Exception;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use PharIo\Manifest\Extension;
-use Illuminate\Validation\ValidationException;
 
 class CartService
 {
@@ -38,9 +37,8 @@ class CartService
 
 
             if ($data['quantity'] > $variant->availableStock()) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'Sorry, there isn’t enough stock for this item.'
-                ])->redirectTo(route('customer.sales-process.add-to-cart'));
+
+                throw new InsufficientStockException('Sorry, there isn’t enough stock for this item.', 422);
             }
 
             $existingCartItem = CartItem::where('user_id', Auth::id())->where('product_variant_id', $variant->id)->lockForUpdate()->first();
@@ -63,6 +61,7 @@ class CartService
 
             $this->cartInventoryAllocator->reallocate($cartItem, $data['quantity']);
 
+            // API برای 
             return $cartItem;
         });
     }
@@ -74,9 +73,12 @@ class CartService
 
         $cartItems = CartItem::with([
             'productVariant.product',
+            'productVariant.product.brand',
+            'productVariant.product.productCategory',
             'productVariant.color',
             'productVariant.size',
-            'productVariant.amazingSale',
+            'productVariant.activeAmazingSale',
+            'productVariant.warehouseVariants',
         ])->where('user_id', Auth::user()->id)->orderBy('created_at', 'desc')->get();
 
         $commonDiscount = CommonDiscount::where('status', 1)->where('start_date', '<=', now())->where('end_date', '>=', now())->first();
@@ -95,11 +97,8 @@ class CartService
                     session()->forget('applied_coupon');
                 }
 
-                throw ValidationException::withMessages([
-                    'coupon' => 'The coupon code is invalid.',
-                ]);
+                throw new InvalidCouponException('The coupon code is invalid.', 422);
             }
-
             // کوپن خصوصی است و متعلق به کاربر فعلی نیست
             elseif ($coupon->type == 1 && $coupon->user_id != Auth::id()) {
                 if ($couponCode === null) {
@@ -304,7 +303,7 @@ class CartService
             ->first();
 
         if (!$coupon) {
-            throw new CouponException('invalid code');
+            throw new CouponException('invalid code', 422);
         }
 
 
@@ -314,14 +313,14 @@ class CartService
             ->exists();
 
         if ($alreadyUsed) {
-            throw new CouponException('You have already used this discount code');
+            throw new CouponException('You have already used this discount code', 422);
         }
 
 
         // چک کردن عمومی یا خصوصی بودن کوپن
         if ($coupon->type == 1) {
             if ($coupon->user_id != Auth::id()) {
-                throw new CouponException('This discount code is specific to a specific user');
+                throw new CouponException('This discount code is specific to a specific user', 422);
             }
         }
 
@@ -339,7 +338,7 @@ class CartService
 
 
         if ($cartItems->isEmpty()) {
-            throw new CouponException('Cart is empty');
+            throw new CouponException('Cart is empty', 422);
         }
 
         $totals = $this->cartCalculator->calculateCartTotals($cartItems, $commonDiscount, $coupon->code);

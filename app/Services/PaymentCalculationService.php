@@ -4,13 +4,12 @@
 namespace App\Services;
 
 use App\Exceptions\EmptyCartException;
+use App\Exceptions\PaymentOrderMismatchException;
 use App\Http\Resources\OrderResource;
-use App\Jobs\ProcessPaymentJob;
 use App\Services\Infrastructure\Payment\PaymentService;
 use App\Models\Market\CommonDiscount;
 use App\Models\Market\Order;
 use App\Models\Market\Payment;
-use App\Services\CartCalculator;
 use App\Models\Market\Address;
 use App\Models\Market\CartItem;
 use App\Models\Market\Coupon;
@@ -23,7 +22,6 @@ use App\Models\User;
 use App\Notifications\LowStockNotification;
 use App\Notifications\NewOrderRegisteredNotification;
 use App\Notifications\PaymentFailedNotification;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -56,7 +54,7 @@ class PaymentCalculationService
             ])->get();
 
             if ($cartItems->isEmpty()) {
-                throw new EmptyCartException();
+                throw new EmptyCartException('Your shopping cart is empty.', 422);
             }
 
             $commonDiscount = CommonDiscount::where('status', 1)->where('start_date', '<=', now())->where('end_date', '>=', now())->first();
@@ -269,9 +267,8 @@ class PaymentCalculationService
 
     public function paymentCallBack($order, $payment, $request = null)
     {
-
         if ($payment->order_id !== $order->id) {
-            throw new \DomainException('Payment information does not match the order.');
+            throw new PaymentOrderMismatchException('Payment information does not match the order.', 403);
         }
 
         $result = $this->paymentService->zarinpalVerify($request, $payment);

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Exceptions\InvalidLoginException;
+use App\Exceptions\InvalidOtpCodeException;
 use App\Services\Infrastructure\Message\Email\EmailService;
 use App\Services\Infrastructure\Message\MessageService;
 use App\Services\Infrastructure\Message\SMS\SmsService;
@@ -43,9 +45,7 @@ class Authentication
                 $newUser['mobile'] = $id;
             }
         } else {
-            throw ValidationException::withMessages([
-                'id' => 'Your login ID is neither a mobile number nor an email.'
-            ])->redirectTo(route('auth.login-register.form'));
+            throw new InvalidLoginException('Your login ID is neither a mobile number nor an email.', 422);
         }
 
         if (!$user) {
@@ -131,9 +131,7 @@ class Authentication
 
             $otp = Otp::where('token', $token)->where('is_used', 0)->where('created_at', '>=', Carbon::now()->subMinutes(5))->lockForUpdate()->first();
             if (!$otp) {
-                throw ValidationException::withMessages([
-                    'id' => 'The verification code is expired or invalid.'
-                ])->redirectTo(route('auth.login-register.form'));
+                throw new InvalidOtpCodeException('The verification code is expired or invalid.', 422, $token);
             }
             $user = $otp->user;
 
@@ -146,9 +144,8 @@ class Authentication
 
             // check is otp match?
             if (!$isTestOtpMatch && !Hash::check($data['otp'], $otp->otp_code)) {
-                throw  ValidationException::withMessages([
-                    'otp' => 'Incorrect code'
-                ])->redirectTo(route('auth.login-confirm.form', $token));
+
+                throw new InvalidOtpCodeException('Incorrect code', 422, $token);
             }
             // if everything is ok :
             $otp->update(['is_used' => 1]);
@@ -170,9 +167,7 @@ class Authentication
 
         $otp = Otp::where('token', $token)->where('created_at', '>=', Carbon::now()->subMinutes(5))->first();
         if (!$otp) {
-            throw ValidationException::withMessages([
-                'id' => 'The address is not valid'
-            ])->redirectTo(route('auth.login-register.form'));
+            throw new InvalidLoginException('The address is not valid', 422);
         }
 
         $user = $otp->user;

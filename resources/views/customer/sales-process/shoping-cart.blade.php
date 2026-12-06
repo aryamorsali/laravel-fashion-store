@@ -146,7 +146,6 @@
 
         /* DELETE */
         .delete-box {
-            position: absolute;
             right: 5px;
             bottom: 5px;
             width: 24px;
@@ -154,6 +153,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
+            z-index: 999;
         }
 
         .delete-box a {
@@ -166,6 +166,10 @@
         .delete-box a:hover {
             color: #e60023;
             transform: scale(1.2);
+        }
+
+        .column-5 {
+            padding-right: 39px;
         }
     </style>
 @endsection
@@ -214,7 +218,7 @@
 
                                             // تخفیف شگفت انگیز
                                             $activeAmazingSale = $item->productVariant->has_amazing_sale
-                                                ? $item->productVariant->amazingSale
+                                                ? $item->productVariant->activeAmazingSale
                                                 : null;
 
                                             if ($activeAmazingSale) {
@@ -284,10 +288,11 @@
                                             </td>
 
                                             <!-- TOTAL-ITEM + DELETE -->
-                                            <td class="column-5"
-                                                style="position: relative; vertical-align: middle; padding-right: 45px;">
+                                            <td class="column-5">
                                                 <span class="total-price">${{ number_format($totalItemPrice, 2) }}</span>
-
+                                            </td>
+                                            {{-- DELETE button --}}
+                                            <td class="column-6">
                                                 <div class="delete-box">
                                                     <a
                                                         href="{{ route('customer.sales-process.remove-from-cart', $item) }}">

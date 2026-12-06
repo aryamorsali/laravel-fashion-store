@@ -19,7 +19,6 @@ class HomeController extends Controller
      */
     public function home()
     {
-
         $banners = Banner::where('status', 1)->get();
 
         $boxes = HomeBox::where('status', 1)->with(['category'])->get()->keyBy('position');

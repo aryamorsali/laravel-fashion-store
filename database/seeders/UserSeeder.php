@@ -17,12 +17,12 @@ class UserSeeder extends Seeder
         // ساخت مالک سایت 
         User::firstOrCreate(
             [
-                'mobile' => '09120000001',
+                'mobile' => '9120000001',
                 'email' => 'owner@cozashop.com'
             ],
             [
                 'email' => 'owner@cozashop.com',
-                'mobile' => '09120000001',
+                'mobile' => '9120000001',
                 'activation' => '1',
                 'is_owner' => 1,
             ]
@@ -36,9 +36,9 @@ class UserSeeder extends Seeder
 
         // ساخت مدیر انبار 
         $adminWarehouse = User::firstOrCreate(
-            ['mobile' => '09120000002'],
+            ['mobile' => '9120000002'],
             [
-                'mobile'     => '09120000002',
+                'mobile'     => '9120000002',
                 'email'      => 'warehouse@cozashop.com',
                 'activation' => '1',
                 'is_owner'   => 0,
@@ -51,9 +51,9 @@ class UserSeeder extends Seeder
 
         // ساخت پشتیبانی
         $adminSupport = User::firstOrCreate(
-            ['mobile' => '09120000003'],
+            ['mobile' => '9120000003'],
             [
-                'mobile'     => '09120000003',
+                'mobile'     => '9120000003',
                 'email'      => 'support@cozashop.com',
                 'activation' => '1',
                 'is_owner'   => 0,

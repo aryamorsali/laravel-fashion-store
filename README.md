@@ -158,9 +158,17 @@ laravel-fashion-store/
 │   │   ├── SendScheduledEmailNotifications.php
 │   │   └── SendScheduledSMS.php
 │   ├── Exceptions/
+│   │   ├── ApiException.php
 │   │   ├── CartException.php
+│   │   ├── CartItemActiveGatewayException.php
 │   │   ├── CouponException.php
-│   │   └── EmptyCartException.php
+│   │   ├── EmptyCartException.php
+│   │   ├── InsufficientStockException.php
+│   │   ├── InvalidCouponException.php
+│   │   ├── InvalidLoginIdException.php
+│   │   ├── InvalidOtpCodeException.php
+│   │   ├── InvalidQuantityException.php
+│   │   └── PaymentOrderMismatchException.php
 │   ├── Http/
 │   │   ├── Controllers/
 │   │   │   ├── Admin/            # Content, Market, Notification, Setting, Ticket, User

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\EmptyCartException;
+use App\Exceptions\InvalidCouponException;
 use App\Http\Resources\CityResource;
 use App\Models\Market\Address;
 use App\Models\Market\CartItem;
@@ -59,9 +60,7 @@ class AddressService
                     session()->forget('applied_coupon');
                 }
 
-                throw ValidationException::withMessages([
-                    'coupon' => 'The coupon code is invalid.',
-                ]);
+                throw new InvalidCouponException('The coupon code is invalid.', 422);
             }
 
             // کوپن خصوصی است و متعلق به کاربر فعلی نیست
@@ -71,9 +70,7 @@ class AddressService
                     session()->forget('applied_coupon');
                 }
 
-                throw ValidationException::withMessages([
-                    'coupon' => 'The coupon code is not valid for your account.',
-                ]);
+                throw new InvalidCouponException('The coupon code is not valid for your account.', 422);
             }
         }
 

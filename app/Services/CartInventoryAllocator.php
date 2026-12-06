@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Exceptions\InsufficientStockException;
+use App\Exceptions\InvalidQuantityException;
 use App\Models\Market\CartItem;
 use App\Models\Market\InventoryAllocation;
 use App\Models\Market\WarehouseVariant;
@@ -14,7 +16,7 @@ class CartInventoryAllocator
     {
 
         if ($newQuantity <= 0) {
-            throw new RuntimeException('Invalid quantity.');
+            throw new InvalidQuantityException('Invalid Quantity', 422);
         }
 
         $warehouseVariants = WarehouseVariant::query()
@@ -46,12 +48,6 @@ class CartInventoryAllocator
 
 
         // رزرو مقادیر جدید
-        $warehouseVariants = WarehouseVariant::query()
-            ->where('product_variant_id', $cartItem->product_variant_id)
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->get();
-
         $remaining = $newQuantity;
 
         foreach ($warehouseVariants as $warehouseVariant) {
@@ -80,7 +76,7 @@ class CartInventoryAllocator
         }
 
         if ($remaining > 0) {
-            throw new RuntimeException('Insufficient stock.');
+            throw new InsufficientStockException('Insufficient stock.', 422);
         }
 
         $cartItem->update([

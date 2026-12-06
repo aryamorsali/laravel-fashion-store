@@ -31,16 +31,12 @@ class CartCalculator
             $amazingSaleDiscount = null;
 
             // تخفیف شگفت انگیز
-            $activeAmazingSale =
-                $item->productVariant &&
-                $item->productVariant->amazingSale &&
-                $item->productVariant->amazingSale->is_active &&
-                $item->productVariant->amazingSale->start_date <= now() &&
-                $item->productVariant->amazingSale->end_date >= now();
+            $activeAmazingSale = $item->productVariant && $item->productVariant->has_amazing_sale;
+                
 
             if ($activeAmazingSale) {
-                $amazingSaleDiscount = $item->productVariant->amazingSale->percentage;
-                $finalPrice = $price - ($price * $amazingSaleDiscount) / 100;
+                $amazingSaleDiscount = $item->productVariant->discount_percentage;
+                $finalPrice = $item->productVariant->final_price;
             }
 
             // مقدار تخفیف کالاها

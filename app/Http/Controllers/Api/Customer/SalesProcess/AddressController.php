@@ -29,7 +29,6 @@ class AddressController extends Controller
     }
 
 
-
     #[OA\Get(
         path: '/api/address-and-delivery',
         summary: 'Get addresses, shipping methods, and shopping cart summaries',
