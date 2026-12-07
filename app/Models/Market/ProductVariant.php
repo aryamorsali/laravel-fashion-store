@@ -2,6 +2,7 @@
 
 namespace App\Models\Market;
 
+use App\Exceptions\ProductInCartException;
 use App\Models\Market\Product;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -43,6 +44,11 @@ class ProductVariant extends Model
         return $this->hasMany(OrderItem::class, 'product_variant_id');
     }
 
+    public function cartItems()
+    {
+        return $this->hasMany(CartItem::class, 'product_variant_id');
+    }
+
 
     public function warehouseVariants()
     {
@@ -80,5 +86,19 @@ class ProductVariant extends Model
         }
 
         return $this->price - (($this->price * $this->discount_percentage) / 100);
+    }
+
+    ////////////////////////////////////////////////////////////////////////////////////
+
+    protected static function booted()
+    {
+        static::deleting((function ($product) {
+            if ($product->cartItems()->exists()) {
+                throw new  ProductInCartException('The variant is in the users shopping cart and cannot be removed.', 403);
+            }
+            if ($product->orderItems()->exists()) {
+                throw new ProductInCartException('This variant has been ordered by users and cannot be deleted.', 403);
+            }
+        }));
     }
 }

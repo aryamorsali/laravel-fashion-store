@@ -2,6 +2,8 @@
 
 namespace App\Models\Market;
 
+use App\Exceptions\ApiException;
+use App\Exceptions\ProductInCartException;
 use App\Models\Content\Comment;
 use App\Models\Market\Gallery;
 use App\Models\Content\Tag;
@@ -64,6 +66,10 @@ class Product extends Model
     public function variants()
     {
         return $this->hasMany(ProductVariant::class);
+    }
+    public function cartItems()
+    {
+        return $this->hasManyThrough(CartItem::class, ProductVariant::class);
     }
 
     public function comments()
@@ -146,5 +152,14 @@ class Product extends Model
                 $product->status = 'draft';
             }
         });
+
+        static::deleting((function ($product) {
+            if ($product->cartItems()->exists()) {
+                throw new  ProductInCartException('The product is in the users shopping cart and cannot be removed.', 403);
+            }
+            if ($product->orderItems()->exists()) {
+                throw new ProductInCartException('This product has been ordered by users and cannot be deleted.', 403);
+            }
+        }));
     }
 }
