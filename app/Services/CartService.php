@@ -83,43 +83,17 @@ class CartService
 
         $commonDiscount = CommonDiscount::where('status', 1)->where('start_date', '<=', now())->where('end_date', '>=', now())->first();
 
-        $coupon = null;
-
-        if ($code) {
-            $coupon = Coupon::where('code', $code)
-                ->where('status', 1)
-                ->where('start_date', '<=', now())
-                ->where('end_date', '>=', now())
-                ->first();
-
-            if (!$coupon) {
-                if ($couponCode === null) {
-                    session()->forget('applied_coupon');
-                }
-
-                throw new InvalidCouponException('The coupon code is invalid.', 422);
-            }
-            // کوپن خصوصی است و متعلق به کاربر فعلی نیست
-            elseif ($coupon->type == 1 && $coupon->user_id != Auth::id()) {
-                if ($couponCode === null) {
-                    session()->forget('applied_coupon');
-                }
-
-                $coupon = null;
-            }
-        }
-
         // -------------------------
         // محاسبه کل سبد خرید
         // -------------------------
 
-        $totals = $this->cartCalculator->calculateCartTotals($cartItems, $commonDiscount, $coupon ? $coupon->code : null);
+        $result = $this->cartCalculator->calculateCartTotals($cartItems, $commonDiscount, $code ?: null);
 
         return [
             'cartItems' => $cartItems,
             'commonDiscount' => $commonDiscount,
-            'coupon' => $coupon,
-            'totals' => $totals
+            'coupon' => $result['coupon'],
+            'totals' => $result['totals']
         ];
     }
 

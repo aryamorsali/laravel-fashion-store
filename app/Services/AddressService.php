@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Exceptions\EmptyCartException;
 use App\Exceptions\InvalidCouponException;
-use App\Http\Resources\CityResource;
 use App\Models\Market\Address;
 use App\Models\Market\CartItem;
 use App\Models\Market\CommonDiscount;
@@ -12,7 +11,6 @@ use App\Models\Market\Coupon;
 use App\Models\Market\Delivery;
 use App\Models\Market\Province;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
 
 class AddressService
 {
@@ -46,45 +44,17 @@ class AddressService
 
         $code = $couponCode ?? session('applied_coupon');
 
-        $coupon = null;
-
-        if ($code) {
-            $coupon = Coupon::where('code', $code)
-                ->where('status', 1)
-                ->where('start_date', '<=', now())
-                ->where('end_date', '>=', now())
-                ->first();
-
-            if (!$coupon) {
-                if ($couponCode === null) {
-                    session()->forget('applied_coupon');
-                }
-
-                throw new InvalidCouponException('The coupon code is invalid.', 422);
-            }
-
-            // کوپن خصوصی است و متعلق به کاربر فعلی نیست
-            elseif ($coupon->type == 1 && $coupon->user_id != Auth::id()) {
-                // اگر درخواست وب بود
-                if ($couponCode === null) {
-                    session()->forget('applied_coupon');
-                }
-
-                throw new InvalidCouponException('The coupon code is not valid for your account.', 422);
-            }
-        }
-
         // -------------------------
         // محاسبه کل سبد خرید
         // -------------------------
 
-        $totals = $this->cartCalculator->calculateCartTotals($cartItems, $commonDiscount, $coupon ? $coupon->code : null);
+        $result = $this->cartCalculator->calculateCartTotals($cartItems, $commonDiscount, $code ?: null);
 
 
         return [
             'cartItems' => $cartItems,
             'commonDiscount' => $commonDiscount,
-            'totals' => $totals,
+            'totals' => $result['totals'],
             'provinces' => $provinces,
             'addresses' => $addresses,
             'deliveries' => $deliveries,

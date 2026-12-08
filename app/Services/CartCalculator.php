@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\InvalidCouponException;
 use App\Models\Market\Coupon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -9,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 class CartCalculator
 {
 
-    public function calculateCartTotals($cartItems, $commonDiscount = null, $couponCode = null)
+    public function calculateCartTotals($cartItems, $commonDiscount = null, $code = null)
     {
 
         ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -32,7 +33,7 @@ class CartCalculator
 
             // تخفیف شگفت انگیز
             $activeAmazingSale = $item->productVariant && $item->productVariant->has_amazing_sale;
-                
+
 
             if ($activeAmazingSale) {
                 $amazingSaleDiscount = $item->productVariant->discount_percentage;
@@ -74,11 +75,11 @@ class CartCalculator
         }
 
         // اعمال کوپن (اگه تو session باشه)
-
-        if ($couponCode) {
+        $coupon = null;
+        if ($code) {
             $coupon = Coupon::where(
                 'code',
-                $couponCode,
+                $code,
             )->first();
 
             if (
@@ -88,13 +89,14 @@ class CartCalculator
                 $coupon->end_date >= now()
             ) {
 
+                if ($coupon->type == 1 && $coupon->user_id != Auth::id()) {
+                    throw new InvalidCouponException('The coupon code is not valid for your account.', 422);
+                }
+
                 // بررسی استفاده قبلی کاربر از این کوپن
                 $alreadyUsed = false;
                 if (Auth::check()) {
-                    $alreadyUsed = DB::table('coupon_user')
-                        ->where('user_id', Auth::id())
-                        ->where('coupon_id', $coupon->id)
-                        ->exists();
+                    $alreadyUsed = DB::table('coupon_user')->where('user_id', Auth::id())->where('coupon_id', $coupon->id)->exists();
                 }
 
                 if (!$alreadyUsed) {
@@ -114,21 +116,25 @@ class CartCalculator
                     $totalCartPrice -= $couponDiscount;
                 } else {
                     // اگر کوپن قبلا استفاده شده بود آن را از سشن پاک می‌کنیم
-                    session()->forget('applied_coupon');
+                    throw new InvalidCouponException('The coupon code has been used', 409);
                 }
             } else {
-                session()->forget('applied_coupon');
+
+                throw new InvalidCouponException('The coupon code is expired or invalid.', 422);
             }
         }
         ///////////////////////////////////////////////////////////////////////////////////////////////////
 
         return [
-            'totalCartPrice' => $totalCartPrice,
-            'productDiscounts' => $productDiscounts,
-            'productPrices' => $productPrices,
-            'commonDiscountAmount' => $commonDiscountAmount,
-            'couponDiscount' => $couponDiscount,
-            'commonDiscountPercentage' => $commonDiscountPercentage,
+            'totals' => [
+                'totalCartPrice' => $totalCartPrice,
+                'productDiscounts' => $productDiscounts,
+                'productPrices' => $productPrices,
+                'commonDiscountAmount' => $commonDiscountAmount,
+                'commonDiscountPercentage' => $commonDiscountPercentage,
+                'couponDiscount' => $couponDiscount,
+            ],
+            'coupon' => $coupon
         ];
     }
 }

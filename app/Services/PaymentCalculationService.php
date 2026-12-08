@@ -59,11 +59,8 @@ class PaymentCalculationService
 
             $commonDiscount = CommonDiscount::where('status', 1)->where('start_date', '<=', now())->where('end_date', '>=', now())->first();
 
-            $coupon = null;
-            if ($code) {
-                $coupon = Coupon::where('code',  $code)->first();
-            }
-            $totals = $cartCalculator->calculateCartTotals($cartItems, $commonDiscount, $coupon?->code);
+           
+            $totals['totals'] = $cartCalculator->calculateCartTotals($cartItems, $commonDiscount, $code ?: null);
 
 
             // create order
@@ -85,7 +82,7 @@ class PaymentCalculationService
             ];
 
             // ممکن است کوپن در سرویس نامعتبر، منقضی یا قبلا استفاده شده باشد
-            $couponApplied = $coupon && $totals['couponDiscount'] > 0;
+            $couponApplied = $coupon && $totals['totals']['couponDiscount'] > 0;
 
             if (!$couponApplied) {
                 $coupon = null;
@@ -121,9 +118,9 @@ class PaymentCalculationService
                 'user_id' => $userId,
                 'address_id' => $inputs['address_id'],
                 'address_snapshot' => $addressSnapshot,
-                'order_final_amount' => $totals['totalCartPrice'] + $delivery->delivery_cost,
-                'order_total_products_discount_amount' => $totals['productDiscounts'],
-                'order_discount_amount' => $totals['productDiscounts'] + $totals['commonDiscountAmount'] + $totals['couponDiscount'],
+                'order_final_amount' => $totals['totals']['totalCartPrice'] + $delivery->delivery_cost,
+                'order_total_products_discount_amount' => $totals['totals']['productDiscounts'],
+                'order_discount_amount' => $totals['totals']['productDiscounts'] + $totals['totals']['commonDiscountAmount'] + $totals['totals']['couponDiscount'],
                 'delivery_id' => $inputs['delivery_id'],
                 'delivery_snapshot' => $deliverySnapshot,
                 'delivery_amount' => $delivery->delivery_cost,
@@ -131,10 +128,10 @@ class PaymentCalculationService
 
                 'coupon_id' => $coupon ? $coupon->id : null,
                 'coupon_snapshot' => $couponSnapshot,
-                'order_coupon_discount_amount' => $totals['couponDiscount'],
-                'common_discount_id' => $totals['commonDiscountAmount'] > 0 ? $commonDiscount?->id : null,
+                'order_coupon_discount_amount' => $totals['totals']['couponDiscount'],
+                'common_discount_id' => $totals['totals']['commonDiscountAmount'] > 0 ? $commonDiscount?->id : null,
                 'common_discount_snapshot' => $commonDiscountSnapshot,
-                'order_common_discount_amount' => $totals['commonDiscountAmount'],
+                'order_common_discount_amount' => $totals['totals']['commonDiscountAmount'],
             ];
 
             $order = Order::where('user_id', $userId)
