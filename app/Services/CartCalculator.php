@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\InvalidCouponException;
+use App\Http\Resources\CouponResource;
 use App\Models\Market\Coupon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -134,7 +135,7 @@ class CartCalculator
                 'commonDiscountPercentage' => $commonDiscountPercentage,
                 'couponDiscount' => $couponDiscount,
             ],
-            'coupon' => $coupon
+            'coupon' => $coupon ?? null
         ];
     }
 }

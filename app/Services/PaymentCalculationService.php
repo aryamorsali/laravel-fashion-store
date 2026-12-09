@@ -59,10 +59,13 @@ class PaymentCalculationService
 
             $commonDiscount = CommonDiscount::where('status', 1)->where('start_date', '<=', now())->where('end_date', '>=', now())->first();
 
-           
-            $totals['totals'] = $cartCalculator->calculateCartTotals($cartItems, $commonDiscount, $code ?: null);
 
+            $calcResult = $cartCalculator->calculateCartTotals($cartItems, $commonDiscount, $code ?: null);
 
+            $coupon = $calcResult['coupon'];
+            $totals =  $calcResult['totals'];
+
+            Log::info($coupon);
             // create order
             $addressSnapshot = [
                 'province' => $address->province->name,
@@ -80,16 +83,6 @@ class PaymentCalculationService
                 'delivery_cost' => $delivery->delivery_cost,
                 'delivery_days' => $delivery->delivery_days,
             ];
-
-            // ممکن است کوپن در سرویس نامعتبر، منقضی یا قبلا استفاده شده باشد
-            $couponApplied = $coupon && $totals['totals']['couponDiscount'] > 0;
-
-            if (!$couponApplied) {
-                $coupon = null;
-                if (session()->has('applied_coupon')) {
-                    session()->forget('applied_coupon');
-                }
-            }
 
             $couponSnapshot = $coupon ? [
                 'code' => $coupon->code,
@@ -118,9 +111,9 @@ class PaymentCalculationService
                 'user_id' => $userId,
                 'address_id' => $inputs['address_id'],
                 'address_snapshot' => $addressSnapshot,
-                'order_final_amount' => $totals['totals']['totalCartPrice'] + $delivery->delivery_cost,
-                'order_total_products_discount_amount' => $totals['totals']['productDiscounts'],
-                'order_discount_amount' => $totals['totals']['productDiscounts'] + $totals['totals']['commonDiscountAmount'] + $totals['totals']['couponDiscount'],
+                'order_final_amount' => $totals['totalCartPrice'] + $delivery->delivery_cost,
+                'order_total_products_discount_amount' => $totals['productDiscounts'],
+                'order_discount_amount' => $totals['productDiscounts'] + $totals['commonDiscountAmount'] + $totals['couponDiscount'],
                 'delivery_id' => $inputs['delivery_id'],
                 'delivery_snapshot' => $deliverySnapshot,
                 'delivery_amount' => $delivery->delivery_cost,
@@ -128,10 +121,10 @@ class PaymentCalculationService
 
                 'coupon_id' => $coupon ? $coupon->id : null,
                 'coupon_snapshot' => $couponSnapshot,
-                'order_coupon_discount_amount' => $totals['totals']['couponDiscount'],
-                'common_discount_id' => $totals['totals']['commonDiscountAmount'] > 0 ? $commonDiscount?->id : null,
+                'order_coupon_discount_amount' => $totals['couponDiscount'],
+                'common_discount_id' => $totals['commonDiscountAmount'] > 0 ? $commonDiscount?->id : null,
                 'common_discount_snapshot' => $commonDiscountSnapshot,
-                'order_common_discount_amount' => $totals['totals']['commonDiscountAmount'],
+                'order_common_discount_amount' => $totals['commonDiscountAmount'],
             ];
 
             $order = Order::where('user_id', $userId)
@@ -264,6 +257,10 @@ class PaymentCalculationService
 
     public function paymentCallBack($order, $payment, $request = null)
     {
+
+        $order = Order::lockForUpdate()->findOrFail($order->id);
+        $payment = Payment::lockForUpdate()->findOrFail($payment->id);
+
         if ($payment->order_id !== $order->id) {
             throw new PaymentOrderMismatchException('Payment information does not match the order.', 403);
         }
@@ -290,8 +287,6 @@ class PaymentCalculationService
                     ->get();
             }
 
-            $order = Order::lockForUpdate()->findOrFail($order->id);
-            $payment = Payment::lockForUpdate()->findOrFail($payment->id);
 
             $order->load([
                 'orderItems',
@@ -388,6 +383,8 @@ class PaymentCalculationService
                     $warehouseVariant->stock -= $allocation->quantity;
                     $warehouseVariant->reserved = max(0, $warehouseVariant->reserved - $allocation->quantity);
                     $warehouseVariant->sold += $allocation->quantity;
+                    $warehouseVariant->save();
+
 
                     // ثبت تراکنش
                     WarehouseTransaction::create([
@@ -398,7 +395,6 @@ class PaymentCalculationService
                         'unit_price' => $orderItem->final_product_price,
                     ]);
                 }
-                $warehouseVariants->each->save();
 
                 // حذف تخصیص داده شده ها و آیتم سبد کاربر
                 $cartItemIds = $allocations->pluck('cart_item_id')->unique()->filter();
@@ -444,13 +440,16 @@ class PaymentCalculationService
                 // پیدا کردن موجودی واریانت خریداری شده
                 // Order -> OrderItems -> InventoryAllocation -> WarehouseVariant -> stock
                 foreach ($order->orderItems as $item) {
+
                     foreach ($item->allocations as $allocation) {
+
                         $warehouseVariant = $warehouseVariants->get($allocation->warehouse_variant_id);
 
                         // اگر موجودی زیر 5 تاست و قبلا آن را در لیست اضافه نکرده‌ایم
                         if ($warehouseVariant && $warehouseVariant->stock < 5) {
 
                             $variantId = $warehouseVariant->productVariant->id ?? null;
+
                             if ($variantId && in_array($variantId, $seenVariantIds)) {
                                 continue;
                             }
@@ -514,13 +513,12 @@ class PaymentCalculationService
             if (in_array($result['status'], [
                 'invalid_authority',
                 'mismatched_authority',
-            ], true))
-            {
-                  return $isApi ? response()->json([
-                        'status' => $result['status'],
-                        'message' => $result['message'],
-                    ], 400)
-                    : redirect()->route('customer.home')->with('toast-error', $result['message']);
+            ], true)) {
+                return $isApi ? response()->json([
+                    'status' => $result['status'],
+                    'message' => $result['message'],
+                ], 400) : redirect()->route('customer.home')->with('toast-error', $result['message']);
+                   
             }
 
             // شده failed
