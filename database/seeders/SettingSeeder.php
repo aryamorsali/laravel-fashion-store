@@ -30,7 +30,7 @@ class SettingSeeder extends Seeder
             [
                 'id'         => 3,
                 'key'        => 'site_logo',
-                'value'      => 'images/setting/2026/08/08/1786211425.png',
+                'value'      => 'images/seed/setting/1786211425.png',
                 'status'     => 1,
             ],
             [

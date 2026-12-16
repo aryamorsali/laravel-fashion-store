@@ -138,28 +138,4 @@ class Product extends Model
         ], 'quantity');
     }
 
-
-    //////////////////////////////////////////////////////////////////////////////////////
-
-    protected static function booted()
-    {
-        static::saving(function ($product) {
-            // بررسی اینکه آیا ماهیت سایز یا رنگ دارد
-            $hasVariableNature = $product->has_color || $product->has_size;
-
-            // اگر ماهیت متغیر دارد ولی هیچ واریانتی ندارد → draft شود
-            if ($hasVariableNature && $product->variants()->doesntExist()) {
-                $product->status = 'draft';
-            }
-        });
-
-        static::deleting((function ($product) {
-            if ($product->cartItems()->exists()) {
-                throw new  ProductInCartException('The product is in the users shopping cart and cannot be removed.', 403);
-            }
-            if ($product->orderItems()->exists()) {
-                throw new ProductInCartException('This product has been ordered by users and cannot be deleted.', 403);
-            }
-        }));
-    }
 }

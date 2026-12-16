@@ -3,19 +3,24 @@
 namespace App\Providers;
 
 use App\Models\Market\CartItem;
+use App\Models\Market\Product;
 use App\Models\Market\ProductCategory;
-use App\Models\Market\WarehouseVariant;
-use App\Models\Notification\Notification;
+use App\Models\Market\ProductVariant;
 use App\Models\Setting\Setting;
 use App\Models\User;
 use App\Models\User\Permission;
+use App\Observers\ProductCategoryObserver;
+use App\Observers\ProductObserver;
+use App\Observers\ProductVariantObserver;
+use App\Observers\SettingObserver;
+use App\Support\CacheKeys;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -118,16 +123,29 @@ class AppServiceProvider extends ServiceProvider
             // این متغیرها فقط و فقط به فایل layouts.app و فایل‌های داخل پوشه customer فرستاده می‌شوند
             View::composer(['customer.layouts.app', 'customer.content', 'customer.content.contact'], function ($view) {
 
-                // array
-                $settings = Setting::where('status', 1)->pluck('value', 'key')->toArray();
+                /// rememberForever
+                $settings = Cache::rememberForever(CacheKeys::SETTINGS,  function () {
 
-                $categories = ProductCategory::where('parent_id', null)->where('status', 1)->get();
+                    // array
+                    return Setting::where('status', 1)->pluck('value', 'key')->toArray();
+                });
+
+                $categories = Cache::rememberForever(CacheKeys::PRODUCT_CATEGORIES,  function () {
+                    return ProductCategory::where('parent_id', null)->where('status', 1)->get();
+                });
 
                 $view->with([
                     'settings' => $settings,
                     'categories' => $categories,
                 ]);
             });
+
+
+            //  Observers
+            Setting::observe(SettingObserver::class);
+            ProductCategory::observe(ProductCategoryObserver::class);
+            Product::observe(ProductObserver::class);
+            ProductVariant::observe(ProductVariantObserver::class);
         }
     }
 }

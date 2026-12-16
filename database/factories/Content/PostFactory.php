@@ -20,9 +20,9 @@ class PostFactory extends Factory
     {
 
         $images = [
-            'images/post/seed/blog-01.jpg',
-            'images/post/seed/blog-02.jpg',
-            'images/post/seed/blog-03.jpg',
+            'images/seed/post/blog-01.jpg',
+            'images/seed/post/blog-02.jpg',
+            'images/seed/post/blog-03.jpg',
         ];
 
         $imageName = fake()->randomElement($images);
@@ -36,7 +36,7 @@ class PostFactory extends Factory
                     'cover' => $imageName,
                     'thumb'  => $imageName,
                 ],
-                'directory'    => 'images/post/seed',
+                'directory'    => 'images/seed/post',
                 'currentImage' => 'cover',
             ],
             'author_id'   => User::inRandomOrder()->value('id'),

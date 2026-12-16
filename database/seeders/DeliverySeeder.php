@@ -16,14 +16,14 @@ class DeliverySeeder extends Seeder
         $deliveries = [
             [
                 'id'            => 1,
-                'name'          => 'Standard Delivery (DHL / Postal)',
+                'name'          => 'Standard Delivery',
                 'delivery_cost' => 5,  
                 'delivery_days' => 5, 
                 'status'        => 1,  
             ],
             [
                 'id'            => 2,
-                'name'          => 'Express Courier (FedEx / UPS)',
+                'name'          => 'Express Courier',
                 'delivery_cost' => 15, 
                 'delivery_days' => 2,  
                 'status'        => 1,  

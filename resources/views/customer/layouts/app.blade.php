@@ -12,7 +12,6 @@
 
     @include('customer.layouts.header')
 
-
     @yield('content')
 
 

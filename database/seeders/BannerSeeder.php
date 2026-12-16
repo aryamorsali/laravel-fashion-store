@@ -21,7 +21,7 @@ class BannerSeeder extends Seeder
                 'button_text' => 'Shop Now',
                 'button_url' => route('customer.market.shop', ['category' => 'men'], false),
                 'status'      => 1,
-                'image'       => 'images/banner/2025/12/27/1766784173.jpg',
+                'image'       => 'images/seed/banner/1766784173.jpg',
             ],
             [
                 'id'          => 2,
@@ -30,7 +30,7 @@ class BannerSeeder extends Seeder
                 'button_text' => 'Shop Now',
                 'button_url' => route('customer.market.shop', ['category' => 'women'], false),
                 'status'      => 1,
-                'image'       => 'images/banner/2026/08/07/1786053684.jpg',
+                'image'       => 'images/seed/banner/1786053684.jpg',
             ],
             [
                 'id'          => 3,
@@ -39,7 +39,7 @@ class BannerSeeder extends Seeder
                 'button_text' => 'Shop Now',
                 'button_url' => route('customer.market.shop', ['category' => 'men', 'sort' => 'newness'], false),
                 'status'      => 1,
-                'image'       => 'images/banner/2025/12/27/1766784207.jpg',
+                'image'       => 'images/seed/banner/1766784207.jpg',
             ],
         ];
 

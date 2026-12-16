@@ -88,17 +88,4 @@ class ProductVariant extends Model
         return $this->price - (($this->price * $this->discount_percentage) / 100);
     }
 
-    ////////////////////////////////////////////////////////////////////////////////////
-
-    protected static function booted()
-    {
-        static::deleting((function ($product) {
-            if ($product->cartItems()->exists()) {
-                throw new  ProductInCartException('The variant is in the users shopping cart and cannot be removed.', 403);
-            }
-            if ($product->orderItems()->exists()) {
-                throw new ProductInCartException('This variant has been ordered by users and cannot be deleted.', 403);
-            }
-        }));
-    }
 }

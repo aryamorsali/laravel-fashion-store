@@ -19,11 +19,11 @@ class BrandSeeder extends Seeder
                 'name'           => 'Nike',
                 'logo' => [
                     'indexArray' => [
-                        'large' => 'images/brand/seed/nike-logo.png',
-                        'main'  => 'images/brand/seed/nike-logo.png',
-                        'small' => 'images/brand/seed/nike-logo.png',
+                        'large' => 'images/seed/brand/nike-logo.png',
+                        'main'  => 'images/seed/brand/nike-logo.png',
+                        'small' => 'images/seed/brand/nike-logo.png',
                     ],
-                    'directory'    => 'images/brand/seed',
+                    'directory'    => 'images/seed/brand',
                     'currentImage' => 'main',
                 ],
                 'status'         => 1,
@@ -33,11 +33,11 @@ class BrandSeeder extends Seeder
                 'name'           => 'Adidas',
                 'logo' => [
                     'indexArray' => [
-                        'large' => 'images/brand/seed/adidas-logo.png',
-                        'main'  => 'images/brand/seed/adidas-logo.png',
-                        'small' => 'images/brand/seed/adidas-logo.png',
+                        'large' => 'images/seed/brand/adidas-logo.png',
+                        'main'  => 'images/seed/brand/adidas-logo.png',
+                        'small' => 'images/seed/brand/adidas-logo.png',
                     ],
-                    'directory'    => 'images/brand/seed',
+                    'directory'    => 'images/seed/brand',
                     'currentImage' => 'main',
                 ],
                 'status'         => 1,
@@ -47,11 +47,11 @@ class BrandSeeder extends Seeder
                 'name'           => 'Puma',
                 'logo' => [
                     'indexArray' => [
-                        'large' => 'images/brand/seed/puma-logo.png',
-                        'main'  => 'images/brand/seed/puma-logo.png',
-                        'small' => 'images/brand/seed/puma-logo.png',
+                        'large' => 'images/seed/brand/puma-logo.png',
+                        'main'  => 'images/seed/brand/puma-logo.png',
+                        'small' => 'images/seed/brand/puma-logo.png',
                     ],
-                    'directory'    => 'images/brand/seed',
+                    'directory'    => 'images/seed/brand',
                     'currentImage' => 'main',
                 ],
                 'status'         => 1,
@@ -61,11 +61,11 @@ class BrandSeeder extends Seeder
                 'name'           => 'Zara',
                 'logo' => [
                     'indexArray' => [
-                        'large' => 'images/brand/seed/zara-logo.png',
-                        'main'  => 'images/brand/seed/zara-logo.png',
-                        'small' => 'images/brand/seed/zara-logo.png',
+                        'large' => 'images/seed/brand/zara-logo.png',
+                        'main'  => 'images/seed/brand/zara-logo.png',
+                        'small' => 'images/seed/brand/zara-logo.png',
                     ],
-                    'directory'    => 'images/brand/seed',
+                    'directory'    => 'images/seed/brand',
                     'currentImage' => 'main',
                 ],
                 'status'         => 1,
