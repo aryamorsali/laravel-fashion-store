@@ -10,7 +10,8 @@ use App\Models\Market\ProductColor;
 use App\Models\Market\ProductSize;
 use App\Models\Content\Tag;
 use App\Models\Market\Brand;
-
+use App\Support\CacheKeys;
+use Illuminate\Support\Facades\Cache;
 
 class ShopController extends Controller
 {
@@ -24,15 +25,21 @@ class ShopController extends Controller
 
         $productCategories = ProductCategory::whereNull('parent_id')->get();
 
-        $brands = Brand::where('status', 1)
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $brands = Cache::rememberForever(CacheKeys::BRANDS, function () {
+            return Brand::where('status', 1)->orderBy('created_at', 'desc')->get();
+        });
 
-        $tags = Tag::orderBy('created_at', 'desc')->get();
+        $tags = Cache::rememberForever(CacheKeys::TAGS, function () {
+            return Tag::orderBy('created_at', 'desc')->get();
+        });
 
-        $colors = ProductColor::all();
+        $colors = Cache::rememberForever(CacheKeys::PRODUCT_COLORS, function () {
+            return ProductColor::all();
+        });
 
-        $sizes = ProductSize::all();
+        $sizes = Cache::rememberForever(CacheKeys::PRODUCT_SIZES, function () {
+            return ProductSize::all();
+        });
 
 
         $result = $productFilterService->productFilter($data, $category ?? null);
@@ -50,5 +57,4 @@ class ShopController extends Controller
             'activeFiltersCount'
         ));
     }
-    
 }

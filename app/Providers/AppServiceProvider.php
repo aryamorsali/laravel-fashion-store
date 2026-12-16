@@ -2,17 +2,26 @@
 
 namespace App\Providers;
 
+use App\Models\Content\Tag;
+use App\Models\Market\Brand;
 use App\Models\Market\CartItem;
 use App\Models\Market\Product;
 use App\Models\Market\ProductCategory;
+use App\Models\Market\ProductColor;
+use App\Models\Market\ProductSize;
 use App\Models\Market\ProductVariant;
 use App\Models\Setting\Setting;
 use App\Models\User;
 use App\Models\User\Permission;
+use App\Observers\BrandObserver;
+use App\Observers\ColorObserver;
 use App\Observers\ProductCategoryObserver;
+use App\Observers\ProductColorObserver;
 use App\Observers\ProductObserver;
+use App\Observers\ProductSizeObserver;
 use App\Observers\ProductVariantObserver;
 use App\Observers\SettingObserver;
+use App\Observers\TagObserver;
 use App\Support\CacheKeys;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -146,6 +155,10 @@ class AppServiceProvider extends ServiceProvider
             ProductCategory::observe(ProductCategoryObserver::class);
             Product::observe(ProductObserver::class);
             ProductVariant::observe(ProductVariantObserver::class);
+            Brand::observe(BrandObserver::class);
+            Tag::observe(TagObserver::class);
+            ProductColor::observe(ProductColorObserver::class);
+            ProductSize::observe(ProductSizeObserver::class);
         }
     }
 }
