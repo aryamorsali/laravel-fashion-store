@@ -2,9 +2,15 @@
 
 namespace App\Providers;
 
+use App\Models\Content\About;
+use App\Models\Content\Banner;
+use App\Models\Content\FAQ;
+use App\Models\Content\Post;
+use App\Models\Content\PostCategory;
 use App\Models\Content\Tag;
 use App\Models\Market\Brand;
 use App\Models\Market\CartItem;
+use App\Models\Market\HomeBox;
 use App\Models\Market\Product;
 use App\Models\Market\ProductCategory;
 use App\Models\Market\ProductColor;
@@ -13,8 +19,14 @@ use App\Models\Market\ProductVariant;
 use App\Models\Setting\Setting;
 use App\Models\User;
 use App\Models\User\Permission;
+use App\Observers\AboutObserver;
+use App\Observers\BannerObserver;
 use App\Observers\BrandObserver;
 use App\Observers\ColorObserver;
+use App\Observers\FaqObserver;
+use App\Observers\HomeBoxObserver;
+use App\Observers\PostCategoryObserver;
+use App\Observers\PostObserver;
 use App\Observers\ProductCategoryObserver;
 use App\Observers\ProductColorObserver;
 use App\Observers\ProductObserver;
@@ -159,6 +171,12 @@ class AppServiceProvider extends ServiceProvider
             Tag::observe(TagObserver::class);
             ProductColor::observe(ProductColorObserver::class);
             ProductSize::observe(ProductSizeObserver::class);
+            Post::observe(PostObserver::class);
+            PostCategory::observe(PostCategoryObserver::class);
+            About::observe(AboutObserver::class);
+            FAQ::observe(FaqObserver::class);
+            Banner::observe(BannerObserver::class);
+            HomeBox::observe(HomeBoxObserver::class);
         }
     }
 }

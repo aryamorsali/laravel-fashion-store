@@ -7,10 +7,10 @@ use App\Models\Content\Banner;
 use App\Models\Content\Post;
 use App\Models\Market\HomeBox;
 use App\Models\Market\Product;
-use App\Models\Market\ProductCategory;
-use App\Models\Setting\Setting;
+use App\Support\CacheKeys;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 class HomeController extends Controller
 {
@@ -19,9 +19,13 @@ class HomeController extends Controller
      */
     public function home()
     {
-        $banners = Banner::where('status', 1)->get();
+        $banners = Cache::rememberForever(CacheKeys::BANNERS, function () {
+            return Banner::where('status', 1)->get();
+        });
 
-        $boxes = HomeBox::where('status', 1)->with(['category'])->get()->keyBy('position');
+        $boxes = Cache::rememberForever(CacheKeys::HOME_BOXS, function () {
+           return HomeBox::where('status', 1)->with(['category'])->get()->keyBy('position');
+        });
 
         $productRelations = [
             'variants' => function ($q) {

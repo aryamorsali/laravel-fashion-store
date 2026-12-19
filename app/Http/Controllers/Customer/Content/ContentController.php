@@ -13,8 +13,10 @@ use App\Models\Content\Tag;
 use App\Models\Market\Product;
 use App\Models\User;
 use App\Notifications\NewPostCommentRegisteredNotification;
+use App\Support\CacheKeys;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 class ContentController extends Controller
 {
@@ -103,13 +105,18 @@ class ContentController extends Controller
             'tag' => 'nullable|exists:tags,slug',
         ]);
 
-        $categories = PostCategory::where('status', 1)->get();
+        $categories = Cache::rememberForever(CacheKeys::POST_CATEGORIES, function () {
+            return PostCategory::where('status', 1)->get();
+        });
 
-        $tags = Tag::whereHas('posts', function ($q) {
-            $q->where('status', 1)->where('published_at', '<=', now());
-        })->get();
+        $tags = Cache::rememberForever(CacheKeys::POST_TAGS, function () {
+            return Tag::whereHas('posts', function ($q) {
+                $q->where('status', 1)->where('published_at', '<=', now());
+            })->get();
+        });
 
         $query = Post::where('status', 1)->where('published_at', '<=', now())->with(['user', 'tags', 'comments']);
+
 
         // فیلتر تگ
         if ($request->tag) {
@@ -130,20 +137,23 @@ class ContentController extends Controller
         $posts = $query->paginate(3);
 
         // محصولات ویژه / برتر
-        $featuredProducts = Product::bestSellers(30)
-            ->whereHas('variants.warehouseVariants', function ($q) {
-                $q->whereColumn('stock', '>', 'reserved');
-            })
-            ->with([
-                'variants' => function ($q) {
-                    $q->whereHas('warehouseVariants', function ($sub) {
-                        $sub->whereColumn('stock', '>', 'reserved');
-                    });
-                },
-                'variants.warehouseVariants',
-                'variants.orderItems',
-            ])->take(3)->get();
-            
+        $featuredProducts = Cache::remember(CacheKeys::FEATURED_PRODUCTS_BLOG, 600, function () {
+            return Product::bestSellers(30)
+                ->whereHas('variants.warehouseVariants', function ($q) {
+                    $q->whereColumn('stock', '>', 'reserved');
+                })
+                ->with([
+                    'variants' => function ($q) {
+                        $q->whereHas('warehouseVariants', function ($sub) {
+                            $sub->whereColumn('stock', '>', 'reserved');
+                        });
+                    },
+                    'variants.warehouseVariants',
+                    'variants.orderItems',
+                ])->take(3)->get();
+        });
+
+
 
         return view('customer.content.blogs', compact('posts', 'tags', 'categories', 'featuredProducts'));
     }
@@ -151,7 +161,9 @@ class ContentController extends Controller
 
     public function about()
     {
-        $about = About::first();
+        $about = Cache::rememberForever(CacheKeys::ABOUT, function () {
+            return About::first();
+        });
         return view('customer.content.about', compact('about'));
     }
 
@@ -182,7 +194,9 @@ class ContentController extends Controller
 
     public function faq()
     {
-        $faqs = FAQ::where('status', 1)->orderBy('created_at', 'desc')->paginate(8);
+        $faqs = Cache::rememberForever(CacheKeys::FAQS, function () {
+            FAQ::where('status', 1)->orderBy('created_at', 'desc')->paginate(8);
+        });
         return view('customer.content.faq', compact('faqs'));
     }
 }

@@ -39,8 +39,8 @@ class HomeBoxController extends Controller
     public function create()
     {
         if (HomeBox::count() >= 5) {
-            return redirect()->route('admin.market.home-box.index')
-                ->with('alert-section-error', 'You are only allowed to build five boxes.');
+            return redirect()->route('admin.market.home-box.index')->with('alert-section-error', 'You are only allowed to build five boxes.');
+                
         }
         $categories = ProductCategory::where('status', 1)->get();
         $positions = HomeBox::$positions;

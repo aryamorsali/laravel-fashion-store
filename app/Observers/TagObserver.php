@@ -14,6 +14,7 @@ class TagObserver
     public function created(Tag $tag): void
     {
         Cache::forget(CacheKeys::TAGS);
+        Cache::forget(CacheKeys::POST_TAGS);
     }
 
     /**
@@ -22,6 +23,7 @@ class TagObserver
     public function updated(Tag $tag): void
     {
         Cache::forget(CacheKeys::TAGS);
+        Cache::forget(CacheKeys::POST_TAGS);
     }
 
     /**
@@ -30,5 +32,6 @@ class TagObserver
     public function deleted(Tag $tag): void
     {
         Cache::forget(CacheKeys::TAGS);
+        Cache::forget(CacheKeys::POST_TAGS);
     }
 }
