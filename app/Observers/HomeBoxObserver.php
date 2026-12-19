@@ -13,7 +13,7 @@ class HomeBoxObserver
      */
     public function created(HomeBox $homeBox): void
     {
-        Cache::forget(CacheKeys::HOME_BOXS);
+        Cache::forget(CacheKeys::HOME_BOXES);
     }
 
     /**
@@ -21,7 +21,7 @@ class HomeBoxObserver
      */
     public function updated(HomeBox $homeBox): void
     {
-        Cache::forget(CacheKeys::HOME_BOXS);
+        Cache::forget(CacheKeys::HOME_BOXES);
     }
 
     /**
@@ -29,7 +29,7 @@ class HomeBoxObserver
      */
     public function deleted(HomeBox $homeBox): void
     {
-        Cache::forget(CacheKeys::HOME_BOXS);
+        Cache::forget(CacheKeys::HOME_BOXES);
     }
 
     /**
@@ -37,7 +37,7 @@ class HomeBoxObserver
      */
     public function restored(HomeBox $homeBox): void
     {
-        Cache::forget(CacheKeys::HOME_BOXS);
+        Cache::forget(CacheKeys::HOME_BOXES);
     }
 
     /**
@@ -45,6 +45,6 @@ class HomeBoxObserver
      */
     public function forceDeleted(HomeBox $homeBox): void
     {
-        Cache::forget(CacheKeys::HOME_BOXS);
+        Cache::forget(CacheKeys::HOME_BOXES);
     }
 }

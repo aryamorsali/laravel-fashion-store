@@ -23,8 +23,8 @@ class HomeController extends Controller
             return Banner::where('status', 1)->get();
         });
 
-        $boxes = Cache::rememberForever(CacheKeys::HOME_BOXS, function () {
-           return HomeBox::where('status', 1)->with(['category'])->get()->keyBy('position');
+        $boxes = Cache::rememberForever(CacheKeys::HOME_BOXES, function () {
+            return HomeBox::where('status', 1)->with(['category'])->get()->keyBy('position');
         });
 
         $productRelations = [
@@ -38,63 +38,66 @@ class HomeController extends Controller
             'variants.orderItems',
         ];
 
-        $amazingProducts = Product::where('status', 'published')->where('published_at', '<=', now())
-            ->whereHas('variants', function ($q) {
-                // Only variants that HAVE active amazing sales AND have stock
-                $q->whereHas('amazingSale', function ($q) {
-                    $q->where('is_active', true)
-                        ->where('start_date', '<=', now())
-                        ->where('end_date', '>=', now());
+        $amazingProducts = Cache::remember(CacheKeys::AMAZING_SALE_PRODUCTS, 600, function () use ($productRelations) {
+            return Product::where('status', 'published')->where('published_at', '<=', now())
+                ->whereHas('variants', function ($q) {
+                    // Only variants that HAVE active amazing sales AND have stock
+                    $q->whereHas('activeAmazingSale')
+                        ->whereHas('warehouseVariants', function ($q) {
+                            $q->whereColumn('stock', '>', 'reserved');
+                        });
                 })
-                    ->whereHas('warehouseVariants', function ($q) {
-                        $q->whereColumn('stock', '>', 'reserved');
-                    });
-            })
-            ->with($productRelations)
-            ->withExists(['likes as is_liked_by_user' => function ($q) {
-                $q->where('user_id', Auth::id() ?? 0);
-            }])
-            ->get()
-            ->sortByDesc(function ($product) {
-                return $product->variants
-                    ->pluck('activeAmazingSale.percentage')
-                    ->filter()
-                    ->max() ?? 0;
-            })
-            ->take(8);
+                ->with($productRelations)
+                ->withExists(['likes as is_liked_by_user' => function ($q) {
+                    $q->where('user_id', Auth::id() ?? 0);
+                }])
+                ->get()
+                ->sortByDesc(function ($product) {
+                    return $product->variants->pluck('activeAmazingSale.percentage')->filter()->max() ?? 0;
+                })->take(8);
+        });
 
 
-        $topProducts = Product::where('status', 'published')->where('published_at', '<=', now())
-            ->whereNotIn('id', $amazingProducts->pluck('id'))->bestSellers(30)
-            ->whereHas('variants.warehouseVariants', function ($q) {
-                $q->whereColumn('stock', '>', 'reserved');
-            })
-            ->with($productRelations)
-            ->withExists(['likes as is_liked_by_user' => function ($q) {
-                $q->where('user_id', Auth::id() ?? 0);
-            }])
-            ->take(8)
-            ->get();
+        // top sellers products
+        $topProducts = Cache::remember(CacheKeys::TOP_PRODUCTS, 600, function () use ($amazingProducts, $productRelations) {
+            return Product::where('status', 'published')->where('published_at', '<=', now())
+                ->whereNotIn('id', $amazingProducts->pluck('id'))->bestSellers(30)
+                ->whereHas('variants.warehouseVariants', function ($q) {
+                    $q->whereColumn('stock', '>', 'reserved');
+                })
+                ->with($productRelations)
+                ->withExists(['likes as is_liked_by_user' => function ($q) {
+                    $q->where('user_id', Auth::id() ?? 0);
+                }])
+                ->take(8)
+                ->get();
+        });
 
 
         $excludeIds = $amazingProducts->pluck('id')->merge($topProducts->pluck('id'))->unique();
 
 
-        $latestProducts = Product::where('status', 'published')->where('published_at', '<=', now())
-            ->whereNotIn('id', $excludeIds)
-            ->whereHas('variants.warehouseVariants', function ($q) {
-                $q->whereColumn('stock', '>', 'reserved');
-            })
-            ->with($productRelations)
-            ->withExists(['likes as is_liked_by_user' => function ($q) {
-                $q->where('user_id', Auth::id() ?? 0);
-            }])
-            ->orderBy('published_at', 'desc')
-            ->take(8)
-            ->get();
+        // new products
+        $latestProducts = Cache::remember(CacheKeys::LATEST_PRODUCTS, 600, function () use ($excludeIds, $productRelations) {
+            return Product::where('status', 'published')->where('published_at', '<=', now())
+                ->whereNotIn('id', $excludeIds)
+                ->whereHas('variants.warehouseVariants', function ($q) {
+                    $q->whereColumn('stock', '>', 'reserved');
+                })
+                ->with($productRelations)
+                ->withExists(['likes as is_liked_by_user' => function ($q) {
+                    $q->where('user_id', Auth::id() ?? 0);
+                }])
+                ->orderBy('published_at', 'desc')
+                ->take(8)
+                ->get();
+        });
 
 
-        $blogs = Post::where('status', 1)->where('published_at', '<=', now())->with(['user'])->orderBy('published_at', 'desc')->take(3)->get();
+        $blogs = Cache::rememberForever(CacheKeys::POSTS,  function () {
+            return Post::where('status', 1)->where('published_at', '<=', now())->with(['user'])->orderBy('published_at', 'desc')->take(3)->get();
+        });
+
 
         return view('customer.home', compact('banners', 'boxes', 'amazingProducts', 'blogs', 'topProducts', 'latestProducts'));
     }

@@ -134,7 +134,9 @@ class ContentController extends Controller
         if ($request->filled('search')) {
             $query->where('title', 'LIKE', '%' . $request->search . '%');
         }
+
         $posts = $query->paginate(3);
+        Cache::forever(CacheKeys::POSTS, $posts);
 
         // محصولات ویژه / برتر
         $featuredProducts = Cache::remember(CacheKeys::FEATURED_PRODUCTS_BLOG, 600, function () {
