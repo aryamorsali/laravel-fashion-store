@@ -4,13 +4,11 @@ namespace App\Http\Controllers\Customer\Market;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Customer\Product\CommentRequest;
-use App\Models\Content\Comment;
 use App\Models\Market\Product;
 use App\Models\User;
 use App\Notifications\NewProductCommentRegisteredNotification;
 use App\Services\ProductService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class ProductController extends Controller
 {

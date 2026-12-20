@@ -8,6 +8,7 @@ use App\Models\Content\FAQ;
 use App\Models\Content\Post;
 use App\Models\Content\PostCategory;
 use App\Models\Content\Tag;
+use App\Models\Market\AmazingSale;
 use App\Models\Market\Brand;
 use App\Models\Market\CartItem;
 use App\Models\Market\HomeBox;
@@ -16,10 +17,12 @@ use App\Models\Market\ProductCategory;
 use App\Models\Market\ProductColor;
 use App\Models\Market\ProductSize;
 use App\Models\Market\ProductVariant;
+use App\Models\Market\WarehouseVariant;
 use App\Models\Setting\Setting;
 use App\Models\User;
 use App\Models\User\Permission;
 use App\Observers\AboutObserver;
+use App\Observers\AmazingSaleObserver;
 use App\Observers\BannerObserver;
 use App\Observers\BrandObserver;
 use App\Observers\ColorObserver;
@@ -34,6 +37,7 @@ use App\Observers\ProductSizeObserver;
 use App\Observers\ProductVariantObserver;
 use App\Observers\SettingObserver;
 use App\Observers\TagObserver;
+use App\Observers\WarehouseVariantObserver;
 use App\Support\CacheKeys;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -177,6 +181,8 @@ class AppServiceProvider extends ServiceProvider
             FAQ::observe(FaqObserver::class);
             Banner::observe(BannerObserver::class);
             HomeBox::observe(HomeBoxObserver::class);
+            AmazingSale::observe(AmazingSaleObserver::class);
+            WarehouseVariant::observe(WarehouseVariantObserver::class);
         }
     }
 }

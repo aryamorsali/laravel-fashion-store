@@ -7,7 +7,8 @@ use Carbon\Carbon;
 use App\Models\Market\Product;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Content\Comment;
-use App\Models\User;
+use App\Support\CacheKeys;
+use Illuminate\Support\Facades\Cache;
 
 class ProductService
 {
@@ -17,22 +18,30 @@ class ProductService
             $product->status !== 'published',
             404
         );
-        $product = Product::withTotalSold()
-            ->with([
-                'activeComments',
-                'productCategory' => fn($q) => $q->where('status', 1)->with('parent'),
-                'brand' => fn($q) => $q->where('status', 1),
-                'images',
-                'attributeValues.productAttribute',
-                'variants.warehouseVariants',
-                'variants.activeAmazingSale',
-                'variants.color',
-                'variants.size',
-            ])
-            ->withExists(['likes as is_liked_by_user' => function ($q) {
-                $q->where('user_id', Auth::id() ?? 0);
-            }])
-            ->whereKey($product->getKey())->firstOrFail();
+
+        $productCashKey = "products:detail:{$product->id}";
+
+        $product = Cache::remember($productCashKey, 600, function () use ($product) {
+            return Product::withTotalSold()
+                ->with([
+                    'activeComments',
+                    'productCategory' => fn($q) => $q->where('status', 1)->with('parent'),
+                    'brand' => fn($q) => $q->where('status', 1),
+                    'images',
+                    'attributeValues.productAttribute',
+                    'variants.warehouseVariants',
+                    'variants.activeAmazingSale',
+                    'variants.color',
+                    'variants.size',
+                ])
+                ->whereKey($product->getKey())->firstOrFail();
+        });
+        // برسی اینکه توسط کاربر لایک شده یا خیر        !! بیرون از کش مینویسیم
+        $product->is_liked_by_user = Auth::check()
+            ? $product->likes()->where('user_id', Auth::id())->exists()
+            : false;
+
+
 
         $variantsForJs = $product->variants
             ->map(function ($v) {
@@ -58,13 +67,11 @@ class ProductService
         $selectedVariant = null;
 
         if ($requestedVariantId) {
-            $selectedVariant = $product->variants
-                ->firstWhere('id', (int) $requestedVariantId);
+            $selectedVariant = $product->variants->firstWhere('id', (int) $requestedVariantId);
         }
 
         if (!$selectedVariant || $selectedVariant->availableStock() <= 0) {
-            $selectedVariant = $product->variants
-                ->first(fn($v) => $v->availableStock() > 0);
+            $selectedVariant = $product->variants->first(fn($v) => $v->availableStock() > 0);
         }
 
         $selectedVariantId = $selectedVariant?->id;
@@ -78,37 +85,46 @@ class ProductService
             ->latest()
             ->paginate(5);
 
+
+        $relatedProductsCashKey = "products:related:{$product->id}";
+
         // محصولات مرتبط با محصول فعلی
-        $relatedProducts = Product::where('status', 'published')
-            ->where('published_at', '<=', now())
-            ->where('category_id', $product->category_id)
-            ->where('id', '!=', $product->id)
+        $relatedProducts = Cache::remember($relatedProductsCashKey, 600, function () use ($product) {
+            return Product::where('status', 'published')
+                ->where('published_at', '<=', now())
+                ->where('category_id', $product->category_id)
+                ->where('id', '!=', $product->id)
 
-            // فقط محصولاتی که حداقل یک واریانت موجود دارند
-            ->whereHas('variants', function ($q) {
-                $q->whereHas('warehouseVariants', function ($wq) {
-                    $wq->whereColumn('stock', '>', 'reserved');
-                });
-            })
-            ->with([
-                'productCategory',
-                'variants' => function ($q) {
-                    $q->whereHas('warehouseVariants', function ($sub) {
-                        $sub->whereColumn('stock', '>', 'reserved');
+                // فقط محصولاتی که حداقل یک واریانت موجود دارند
+                ->whereHas('variants', function ($q) {
+                    $q->whereHas('warehouseVariants', function ($wq) {
+                        $wq->whereColumn('stock', '>', 'reserved');
                     });
-                },
-                'variants.amazingSale',
-                'variants.activeAmazingSale',
-                'variants.orderItems',
-                'variants.warehouseVariants',
+                })
+                ->with([
+                    'productCategory',
+                    'variants' => function ($q) {
+                        $q->whereHas('warehouseVariants', function ($sub) {
+                            $sub->whereColumn('stock', '>', 'reserved');
+                        });
+                    },
+                    'variants.amazingSale',
+                    'variants.activeAmazingSale',
+                    'variants.orderItems',
+                    'variants.warehouseVariants',
 
-            ])
-            ->withExists(['likes as is_liked_by_user' => function ($q) {
-                $q->where('user_id', Auth::id() ?? 0);
-            }])
-            ->inRandomOrder()
-            ->take(8)
-            ->get();
+                ])
+                ->inRandomOrder()
+                ->take(8)
+                ->get();
+        });
+
+        // برسی اینکه توسط کاربر لایک شده یا خیر        !! بیرون از کش مینویسیم
+        $relatedProducts->each(function ($p) {
+            $p->is_liked_by_user = Auth::check()
+                ? $p->likes()->where('user_id', Auth::id())->exists()
+                : false;
+        });
 
         // میانگین امتیاز محصول
         $aveRating = $product->activeComments->avg('rating') ?? 0;

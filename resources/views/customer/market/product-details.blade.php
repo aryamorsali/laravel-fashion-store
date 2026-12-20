@@ -516,13 +516,6 @@
                         <div class="flex-w flex-m p-l-100 p-t-40 respon7">
                             <div class="flex-m bor9 p-r-10 m-r-11">
 
-                                {{-- <button class="like-btn fs-14 cl3 lh-10 hov-cl1 trans-04 p-lr-5 p-tb-2"
-                                    data-id="{{ $product->id }}" data-type="product"
-                                    title="{{ $product->is_liked_by_user ? 'Remove from favorites' : 'Add to Favorites' }}">
-                                    <i class="zmdi zmdi-favorite"
-                                        @if ($product->is_liked_by_user) style="color: rgb(113, 127, 224)" @endif></i>
-                                </button> --}}
-
                                 <button class="like-btn" data-id="{{ $product->id }}" data-type="product">
 
                                     <img class="icon-heart1 dis-block trans-04"
@@ -894,7 +887,7 @@
                                                     <img src="{{ asset($product->image['indexArray']['main']) }}"
                                                         alt="{{ $product->name }}">
 
-                                                    <a href="{{ route('customer.market.product', $product) }}"
+                                                    <a href="{{ route('customer.market.product', ["product" => $product, "variant" => $variant]) }}"
                                                         class="block2-btn flex-c-m stext-103 cl2 size-102 bg0 bor2 hov-btn1 p-lr-15 trans-04">
                                                         Shop Now
                                                     </a>

@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Exceptions\ProductInCartException;
 use App\Models\Market\Product;
+use Illuminate\Support\Facades\Cache;
 
 class ProductObserver
 {
@@ -21,6 +22,13 @@ class ProductObserver
         }
     }
 
+    public function saved(Product $product)
+    {
+        Cache::forget("products:detail:{$product->id}");
+        Cache::forget("products:related:{$product->id}");
+    }
+
+
 
     public function deleting(Product $product): void
     {
@@ -30,5 +38,11 @@ class ProductObserver
         if ($product->orderItems()->exists()) {
             throw new ProductInCartException('This product has been ordered by users and cannot be deleted.', 403);
         }
+    }
+
+    public function deleted(Product $product)
+    {
+        Cache::forget("products:detail:{$product->id}");
+        Cache::forget("products:related:{$product->id}");
     }
 }
